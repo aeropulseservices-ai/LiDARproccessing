@@ -1,0 +1,107 @@
+# Local Survey Platform: whole stack on one workstation, no internet needed after install.
+#   cp .env.example .env && docker compose up -d
+# Open http://<server-ip>:8080 from any browser on the site network.
+
+x-backend: &backend
+  build: ./backend
+  image: lsp-backend:${LSP_VERSION:-dev}
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    QSP_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-qsp}:${POSTGRES_PASSWORD:-qsp}@db:5432/${POSTGRES_DB:-qsp}
+    QSP_REDIS_URL: redis://redis:6379/0
+    QSP_NODEODM_URL: http://nodeodm:3000
+    QSP_DATA_DIR: /data
+    QSP_INGEST_DIR: /ingest
+  volumes:
+    - ${LSP_DATA_DIR:-./data/archive}:/data
+    - ${LSP_INGEST_DIR:-./data/ingest}:/ingest
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-qsp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-qsp}
+      POSTGRES_DB: ${POSTGRES_DB:-qsp}
+    volumes:
+      - ${LSP_DB_DIR:-./data/postgres}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qsp} -d ${POSTGRES_DB:-qsp}"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ${LSP_REDIS_DIR:-./data/redis}:/data
+
+  # OpenDroneMap processing node. For NVIDIA GPU feature matching, use the
+  # override in docker-compose.gpu.yml.
+  nodeodm:
+    image: opendronemap/nodeodm:${NODEODM_TAG:-latest}
+    restart: unless-stopped
+    command: ["--max_concurrency", "${NODEODM_CONCURRENCY:-0}", "--cleanup_tasks_after", "2880"]
+    volumes:
+      - ${LSP_NODEODM_DIR:-./data/nodeodm}:/var/www/data
+
+  api:
+    <<: *backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+
+  tiler:
+    <<: *backend
+    command: ["uvicorn", "app.tiler:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "4"]
+    depends_on: []
+
+  # Two workers so a photo survey and a LiDAR survey process simultaneously.
+  worker-photo:
+    <<: *backend
+    command: ["python", "-m", "app.worker", "photo"]
+
+  worker-lidar:
+    <<: *backend
+    command: ["python", "-m", "app.worker", "lidar"]
+
+  # Watches the ingest folder: copy a flight in and it is sorted and processed automatically.
+  watcher:
+    <<: *backend
+    command: ["python", "-m", "app.watcher"]
+
+  # Optional Windows/Mac network share of the ingest folder, so a field laptop
+  # can drag an SD card straight onto \\<server>\ingest.
+  #   docker compose --profile share up -d
+  share:
+    image: dockurr/samba:4.21
+    profiles: ["share"]
+    restart: unless-stopped
+    environment:
+      NAME: ingest
+      USER: ${SHARE_USER:-survey}
+      PASS: ${SHARE_PASSWORD:-change-me}
+      UID: ${SHARE_UID:-1000}
+      GID: ${SHARE_GID:-1000}
+    ports:
+      - "445:445"
+    volumes:
+      - ${LSP_INGEST_DIR:-./data/ingest}:/storage
+
+  web:
+    build: ./frontend
+    image: lsp-web:${LSP_VERSION:-dev}
+    restart: unless-stopped
+    ports:
+      - "${LSP_HTTP_PORT:-8080}:80"
+    depends_on:
+      - api
+      - tiler
