@@ -45,8 +45,11 @@ def _sd_card(root: Path, synthetic_laz: Path) -> Path:
     (m4t / "gcp_list.txt").write_text("EPSG:32617\n")
     l2 = card / "DCIM" / "DJI_202612021100_002_L2"
     l2.mkdir(parents=True)
-    for ext in ("LDR", "LDRT", "IMU", "RTK", "RTB", "CLC", "SIG"):
-        (l2 / f"DJI_20261202110000_0001.{ext}").write_bytes(b"raw")
+    # File set copied from a real Zenmuse L2 mission folder.
+    for ext in ("LDR", "LDRT", "CLC", "CLI", "DBG", "IMU", "RPOS", "RTB", "RTK", "RTL", "RTS", "SIG"):
+        (l2 / f"DJI_20261202141227_0002_L.{ext}").write_bytes(b"raw")
+    (l2 / "DJI_20261202141118_0001_D.RPT").write_bytes(b"raw")
+    (l2 / "DJI_202612021409_005_LaceySprings.MRK").write_bytes(b"raw")
     (l2 / "DJI_20261202110000_0001.JPG").write_bytes(b"\xff\xd8l2rgb")
     las = card / "terra_export"
     las.mkdir()

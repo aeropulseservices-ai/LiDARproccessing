@@ -32,7 +32,9 @@ class Settings(BaseSettings):
     # Raw L2 missions are decoded in DJI Terra; Terra's LAS export goes here.
     terra_export_dirname: str = "_terra_export"
     # Files that mark a folder as a raw Zenmuse L1/L2 mission (needs DJI Terra).
-    raw_lidar_ext: tuple[str, ...] = (".ldr", ".ldrt", ".clc", ".cli", ".imu", ".rtk", ".rtb", ".rtl", ".rts", ".sig", ".rpt")
+    # Matches a real L2 SD card: .LDR .LDRT .CLC .CLI .IMU .RTK .RTB .RTL .RTS .SIG .RPOS .RPT .DBG (+ .MRK)
+    raw_lidar_ext: tuple[str, ...] = (".ldr", ".ldrt", ".clc", ".cli", ".imu", ".rtk", ".rtb", ".rtl", ".rts",
+                                      ".sig", ".rpt", ".rpos", ".dbg")
 
     # Upload guard rails.
     allowed_photo_ext: tuple[str, ...] = (".jpg", ".jpeg", ".tif", ".tiff", ".dng", ".png")
