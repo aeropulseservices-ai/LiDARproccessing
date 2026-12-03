@@ -64,9 +64,37 @@ services:
     command: ["uvicorn", "app.tiler:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "4"]
     depends_on: []
 
-  worker:
+  # Two workers so a photo survey and a LiDAR survey process simultaneously.
+  worker-photo:
     <<: *backend
-    command: ["python", "-m", "app.worker"]
+    command: ["python", "-m", "app.worker", "photo"]
+
+  worker-lidar:
+    <<: *backend
+    command: ["python", "-m", "app.worker", "lidar"]
+
+  # Watches the ingest folder: copy a flight in and it is sorted and processed automatically.
+  watcher:
+    <<: *backend
+    command: ["python", "-m", "app.watcher"]
+
+  # Optional Windows/Mac network share of the ingest folder, so a field laptop
+  # can drag an SD card straight onto \\<server>\ingest.
+  #   docker compose --profile share up -d
+  share:
+    image: dockurr/samba:4.21
+    profiles: ["share"]
+    restart: unless-stopped
+    environment:
+      NAME: ingest
+      USER: ${SHARE_USER:-survey}
+      PASS: ${SHARE_PASSWORD:-change-me}
+      UID: ${SHARE_UID:-1000}
+      GID: ${SHARE_GID:-1000}
+    ports:
+      - "445:445"
+    volumes:
+      - ${LSP_INGEST_DIR:-./data/ingest}:/storage
 
   web:
     build: ./frontend

@@ -50,6 +50,8 @@ class SurveyOut(BaseModel):
     status: SurveyStatus
     progress: float
     status_message: str | None
+    source_folder: str | None = None
+    terra_export_folder: str | None = None
     options: dict
     stats: dict
     created_at: datetime

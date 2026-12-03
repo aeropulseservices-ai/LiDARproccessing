@@ -19,7 +19,7 @@ jobs:
       - name: Full-stack smoke test
         run: |
           docker compose build web
-          docker compose up -d api tiler worker web
+          docker compose up -d api tiler worker-photo worker-lidar watcher web
           for i in $(seq 1 60); do curl -fs localhost:8080/api/health && break; sleep 2; done
           bash scripts/smoke_test.sh
       - name: Logs on failure

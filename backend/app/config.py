@@ -24,6 +24,16 @@ class Settings(BaseSettings):
     lidar_resolution_m: float = 0.10
     nodeodm_poll_seconds: int = 10
 
+    # Auto-ingest: drop a folder in ingest_dir/<Site name>/<flight folder>/ and
+    # the watcher creates and processes the surveys once the copy has settled.
+    watch_interval_seconds: int = 20
+    ingest_settle_seconds: int = 90  # folder unchanged this long = copy finished
+    auto_process: bool = True
+    # Raw L2 missions are decoded in DJI Terra; Terra's LAS export goes here.
+    terra_export_dirname: str = "_terra_export"
+    # Files that mark a folder as a raw Zenmuse L1/L2 mission (needs DJI Terra).
+    raw_lidar_ext: tuple[str, ...] = (".ldr", ".ldrt", ".clc", ".cli", ".imu", ".rtk", ".rtb", ".rtl", ".rts", ".sig", ".rpt")
+
     # Upload guard rails.
     allowed_photo_ext: tuple[str, ...] = (".jpg", ".jpeg", ".tif", ".tiff", ".dng", ".png")
     allowed_lidar_ext: tuple[str, ...] = (".las", ".laz")

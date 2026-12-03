@@ -30,9 +30,13 @@ def _allowed(kind: SurveyKind, name: str) -> bool:
 def _out(sv: Survey) -> SurveyOut:
     raw = raw_dir(sv.site_id, sv.id)
     files = [p for p in raw.iterdir() if p.is_file() and not p.name.startswith(".")] if raw.exists() else []
-    fields = {k: getattr(sv, k) for k in SurveyOut.model_fields if k not in ("footprint", "assets", "file_count", "file_bytes")}
+    fields = {k: getattr(sv, k) for k in SurveyOut.model_fields if k not in ("footprint", "assets", "file_count", "file_bytes", "terra_export_folder")}
     fields["stats"] = {k: v for k, v in (sv.stats or {}).items() if k != "traceback"}
     fields["footprint"] = mapping(to_shape(sv.footprint)) if sv.footprint is not None else None
+    if sv.status == SurveyStatus.awaiting_decode:
+        from ..watcher import terra_export_dir
+
+        fields["terra_export_folder"] = str(terra_export_dir(sv.id).relative_to(get_settings().ingest_dir))
     fields["file_count"] = len(files)
     fields["file_bytes"] = sum(p.stat().st_size for p in files)
     fields["assets"] = [
@@ -162,6 +166,10 @@ def process(survey_id: int, db: Session = Depends(get_session)):
     sv = _get(db, survey_id)
     if sv.status in (SurveyStatus.queued, SurveyStatus.processing):
         raise HTTPException(409, "Already queued or processing")
+    if sv.status == SurveyStatus.awaiting_decode and not any(
+        p.suffix.lower() in get_settings().allowed_lidar_ext for p in raw_dir(sv.site_id, sv.id).glob("*")
+    ):
+        raise HTTPException(422, "Waiting for the DJI Terra LAS export")
     raw = raw_dir(sv.site_id, sv.id)
     if not raw.exists() or not any(p.is_file() and not p.name.startswith(".") for p in raw.iterdir()):
         raise HTTPException(422, "Upload files before processing")

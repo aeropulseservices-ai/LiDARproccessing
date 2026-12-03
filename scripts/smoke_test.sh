@@ -12,7 +12,7 @@ echo "1. Health"
 curl -fsS "$BASE/api/health" | tee "$TMP/health.json"; echo
 
 echo "2. Generate synthetic site (cone pile, 523.6 m3)"
-docker compose run --rm -T -v "$TMP:/out" worker python -m app.synthetic /out/site.laz
+docker compose run --rm -T -v "$TMP:/out" worker-lidar python -m app.synthetic /out/site.laz
 
 echo "3. Create site + LiDAR survey"
 SITE=$(curl -fsS -X POST "$BASE/api/sites" -H 'Content-Type: application/json' \

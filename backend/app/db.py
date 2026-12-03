@@ -40,6 +40,17 @@ def init_db() -> None:
     with eng.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
     Base.metadata.create_all(eng)
+    # Additive upgrades for databases created by earlier versions. Each step is
+    # idempotent. Replace with versioned migrations once the schema settles.
+    with eng.begin() as conn:
+        for stmt in UPGRADES:
+            conn.execute(text(stmt))
+
+
+UPGRADES = [
+    "ALTER TYPE survey_status ADD VALUE IF NOT EXISTS 'awaiting_decode'",
+    "ALTER TABLE surveys ADD COLUMN IF NOT EXISTS source_folder TEXT",
+]
 
 
 def get_session() -> Iterator[Session]:

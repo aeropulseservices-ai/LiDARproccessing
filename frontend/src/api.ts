@@ -1,5 +1,5 @@
 export type SurveyKind = "photo" | "lidar";
-export type SurveyStatus = "created" | "queued" | "processing" | "completed" | "failed";
+export type SurveyStatus = "created" | "awaiting_decode" | "queued" | "processing" | "completed" | "failed";
 
 export interface Site {
   id: number;
@@ -32,6 +32,8 @@ export interface Survey {
   status: SurveyStatus;
   progress: number;
   status_message: string | null;
+  source_folder: string | null;
+  terra_export_folder: string | null;
   stats: Record<string, any>;
   file_count: number;
   file_bytes: number;

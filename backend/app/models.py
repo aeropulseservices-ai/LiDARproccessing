@@ -19,6 +19,7 @@ class SurveyKind(str, enum.Enum):
 
 class SurveyStatus(str, enum.Enum):
     created = "created"  # waiting for files
+    awaiting_decode = "awaiting_decode"  # raw L2 data: waiting for the DJI Terra LAS export
     queued = "queued"
     processing = "processing"
     completed = "completed"
@@ -68,6 +69,8 @@ class Survey(Base):
     stats: Mapped[dict] = mapped_column(JSON, default=dict)  # results summary
     footprint = mapped_column(Geometry("MULTIPOLYGON", srid=4326), nullable=True)
     job_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Where the data came from when it arrived through the ingest folder (relative to ingest_dir).
+    source_folder: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

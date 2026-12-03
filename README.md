@@ -16,7 +16,10 @@ ingest → process → archive → view in a browser on the site network.
 | Docker Compose stack: PostGIS, Redis, NodeODM, API, tile server, worker, web | ✅ |
 | Sites with a fixed CRS and vertical datum, surveys with a capture date | ✅ |
 | Browser upload of photo folders or LAS/LAZ files (chunked, retries) | ✅ |
-| Import from a server "ingest" folder (copy the SD card there) | ✅ |
+| **Copy an SD card straight in:** auto-ingest sorts photos, LAS and raw L2 and starts processing | ✅ |
+| **Photo and LiDAR process at the same time** (separate workers) | ✅ |
+| Raw L2 missions: flagged for DJI Terra, and Terra's LAS export is picked up automatically | ✅ |
+| Optional network share for field laptops (`--profile share`) | ✅ |
 | Photo processing through local NodeODM (ortho, DSM, DTM, point cloud, ODM report) | ✅ wiring tested; real flight pending |
 | LiDAR processing through PDAL (noise removal, CSF ground classification, DSM/DTM, COPC) | ✅ |
 | Cloud Optimized GeoTIFFs, hillshades, coverage footprints in PostGIS | ✅ |
@@ -32,7 +35,7 @@ docker compose up -d          # first run pulls/builds images (needs internet on
 bash scripts/smoke_test.sh    # optional: end-to-end check with a synthetic pile
 ```
 
-Open `http://<server-ip>:8080`. Create a site, create a survey, add files, press **Start processing**.
+Open `http://<server-ip>:8080`. Then either copy a flight into `ingest/<Site name>/<flight>/` (it processes by itself) or create a survey in the browser and add files. See [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 NVIDIA GPU: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d`.
 
@@ -67,5 +70,6 @@ best-fit-plane volume, which currently lands within 0.01 % of the true value.
 - **Ground filter is CSF.** SMRF and PMF kept a smooth synthetic stockpile as "ground". CSF settings will be tuned on a real L2 survey.
 - **The DTM is for viewing, not for volumes.** Under piles it's interpolated from the surrounding ground. Volumes will use a base surface from the pile polygon edge (lowest point, best-fit plane or prior survey), as planned.
 - **LiDAR DEMs are 10 cm** by default (`QSP_LIDAR_RESOLUTION_M`). Photo DEMs use ODM's 2 cm target, which ODM clamps to the real GSD.
-- **One job at a time.** Photogrammetry and LiDAR both want the whole machine.
+- **One photo job and one LiDAR job at a time**, running in parallel. A second job of the same kind waits in its queue.
+- **Raw L2 still goes through DJI Terra** (free LiDAR processing since v5.1, runs offline). DJI's raw format is closed and no open decoder exists.
 - **No logins yet.** That's phase 4. Run it on the site LAN only.

@@ -21,16 +21,26 @@ from ..storage import outputs_dir, raw_dir, rel, work_dir
 from . import rasters
 
 log = logging.getLogger(__name__)
-QUEUE_NAME = "surveys"
+# Photo and LiDAR jobs use separate queues with their own workers, so a
+# photogrammetry job and a LiDAR job run at the same time instead of waiting
+# for each other. Each queue still runs one job at a time.
+QUEUE_PHOTO = "photo"
+QUEUE_LIDAR = "lidar"
 
 
-def queue() -> Queue:
+def queue(name: str) -> Queue:
     s = get_settings()
-    return Queue(QUEUE_NAME, connection=Redis.from_url(s.redis_url), default_timeout=s.job_timeout_seconds)
+    return Queue(name, connection=Redis.from_url(s.redis_url), default_timeout=s.job_timeout_seconds)
+
+
+def queue_for(kind: SurveyKind) -> str:
+    return QUEUE_LIDAR if kind == SurveyKind.lidar else QUEUE_PHOTO
 
 
 def enqueue_survey(survey_id: int) -> str:
-    job = queue().enqueue(process_survey, survey_id, job_timeout=get_settings().job_timeout_seconds)
+    with session_scope() as s:
+        kind = s.get(Survey, survey_id).kind
+    job = queue(queue_for(kind)).enqueue(process_survey, survey_id, job_timeout=get_settings().job_timeout_seconds)
     return job.id
 
 

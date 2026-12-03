@@ -12,6 +12,7 @@ const LAYER_LABELS: Record<LayerKey, string> = {
 
 const STATUS_LABEL: Record<string, string> = {
   created: "Waiting for files",
+  awaiting_decode: "Needs DJI Terra",
   queued: "Queued",
   processing: "Processing",
   completed: "Ready",
@@ -59,13 +60,16 @@ export default function App() {
     loadSurveys();
   }, [loadSurveys]);
 
-  // Poll while anything is running.
+  // Poll fast while anything is running, slowly otherwise so flights dropped
+  // into the ingest folder show up on their own.
   const busy = surveys.some((s) => s.status === "queued" || s.status === "processing");
   useEffect(() => {
-    if (!busy) return;
-    const t = setInterval(loadSurveys, 4000);
+    const t = setInterval(() => {
+      loadSurveys();
+      loadSites();
+    }, busy ? 4000 : 15000);
     return () => clearInterval(t);
-  }, [busy, loadSurveys]);
+  }, [busy, loadSurveys, loadSites]);
 
   const survey = useMemo(() => surveys.find((s) => s.id === surveyId) ?? null, [surveys, surveyId]);
   const completed = useMemo(() => surveys.filter((s) => s.status === "completed"), [surveys]);
@@ -239,7 +243,7 @@ function NewSurvey({ siteId, onCreated, onError }: { siteId: number; onCreated: 
 function SurveyPanel({ survey, onChanged, onError }: { survey: Survey; onChanged: () => void; onError: (e: string) => void }) {
   const [upload, setUpload] = useState<{ done: number; total: number } | null>(null);
   const [ingest, setIngest] = useState<IngestFolder[] | null>(null);
-  const editable = survey.status === "created" || survey.status === "failed" || survey.status === "completed";
+  const editable = ["created", "awaiting_decode", "failed", "completed"].includes(survey.status);
   const accept = survey.kind === "lidar" ? ".las,.laz" : ".jpg,.jpeg,.tif,.tiff,.dng,.png,.txt";
 
   const onFiles = async (list: FileList | null) => {
@@ -265,6 +269,22 @@ function SurveyPanel({ survey, onChanged, onError }: { survey: Survey; onChanged
         {survey.status_message ? ` · ${survey.status_message}` : ""}
       </p>
       {survey.status === "failed" && <div className="error">{survey.status_message}</div>}
+      {survey.status === "awaiting_decode" && (
+        <div className="notice">
+          <b>Raw L2 mission: decode it in DJI Terra.</b>
+          <ol>
+            <li>In DJI Terra, open the mission folder <code>{survey.source_folder}</code> from the ingest share.</li>
+            <li>Process the point cloud (LiDAR point cloud processing).</li>
+            <li>
+              Export the point cloud as LAS into <code>{survey.terra_export_folder}</code>.
+            </li>
+          </ol>
+          Processing starts by itself once the export finishes. You can also upload the LAS here.
+        </div>
+      )}
+      {survey.source_folder && survey.status !== "awaiting_decode" && (
+        <p className="muted">From ingest folder {survey.source_folder}</p>
+      )}
 
       {editable && (
         <div className="stack">
