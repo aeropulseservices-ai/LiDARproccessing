@@ -18,6 +18,15 @@ than the original developer can keep it running.
 
 After the first install, the stack needs no internet.
 
+### Windows workstation (WSL2)
+
+1. As administrator: `wsl --install -d Ubuntu-24.04`, then open Ubuntu once to finish setup.
+2. Create `%USERPROFILE%\.wslconfig` with `[wsl2]`, `memory=12GB` (or about 75 % of RAM), `processors=<threads - 4>` and `swap=16GB`, each on its own line. Run `wsl --shutdown` to apply.
+3. In Ubuntu, install Docker Engine from Docker's apt repository (not Docker Desktop, which needs a paid licence at larger companies) and add your user to the `docker` group.
+4. Clone the repository **inside Ubuntu** (for example `~/LiDARproccessing`), not under `/mnt/c`, for disk speed. Then follow steps 4–6 above.
+5. WSL doesn't start at Windows boot. Open "Ubuntu 24.04" once after a reboot, and Docker starts the stack automatically.
+6. **Disk space:** the Ubuntu disk reports about 1 TB free, but it's backed by the Windows drive. Point `LSP_DATA_DIR`, `LSP_NODEODM_DIR` and `LSP_INGEST_DIR` at an external or second SSD (for example `/mnt/e/survey-data/...`) before processing real surveys.
+
 ### Corporate proxy with TLS inspection
 
 If image builds fail with certificate errors, pass the proxy's CA certificate as a build secret:

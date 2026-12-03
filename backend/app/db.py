@@ -36,9 +36,22 @@ def init_db() -> None:
     """Create the PostGIS extension and tables. Safe to run on every start."""
     from . import models  # noqa: F401  (register tables)
 
+    import logging
+    import time
+
     eng = engine()
-    with eng.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+    # On a fresh install Postgres may still be initialising when the services
+    # start; wait for it instead of crashing and relying on a restart.
+    for attempt in range(60):
+        try:
+            with eng.begin() as conn:
+                conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+            break
+        except Exception as e:
+            if attempt == 59:
+                raise
+            logging.getLogger(__name__).info("Database not ready (%s); retrying", type(e).__name__)
+            time.sleep(2)
     Base.metadata.create_all(eng)
     # Additive upgrades for databases created by earlier versions. Each step is
     # idempotent. Replace with versioned migrations once the schema settles.
