@@ -1,0 +1,39 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker compose build api
+      - name: Start database and queue
+        run: docker compose up -d db redis
+      - name: Tests (raster, LiDAR, API against PostGIS)
+        run: docker compose run --rm -T api python -m pytest -q -p no:warnings
+      - name: Full-stack smoke test
+        run: |
+          docker compose build web
+          docker compose up -d api tiler worker web
+          for i in $(seq 1 60); do curl -fs localhost:8080/api/health && break; sleep 2; done
+          bash scripts/smoke_test.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend

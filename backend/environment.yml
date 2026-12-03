@@ -1,0 +1,28 @@
+name: base
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - gdal=3.9
+  - pdal=2.8
+  - python-pdal
+  - rasterio
+  - shapely>=2
+  - pyproj
+  - numpy
+  - psycopg>=3.1
+  - sqlalchemy>=2.0
+  - geoalchemy2
+  - fastapi
+  - uvicorn
+  - python-multipart
+  - pydantic-settings
+  - rq
+  - redis-py
+  - requests
+  - pytest
+  - httpx
+  - pip
+  - pip:
+      - pyodm==1.5.11
+      - titiler.core==0.19.1
