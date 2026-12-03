@@ -55,7 +55,7 @@ Photo and LiDAR surveys run **at the same time** on separate workers (`worker-ph
 
 A processed folder gets a `.lsp-imported` file. Delete that file to import the folder again.
 
-**Why DJI Terra is still needed for raw L2.** DJI hasn't published the L2 raw format, and no open-source decoder exists. DJI Terra (LiDAR processing is free from v5.1) runs offline on a Windows PC. It can run on the same workstation, or on any PC that can reach the ingest share.
+**Why DJI Terra is still needed for raw L2.** DJI hasn't published the L2 raw format, and no open-source decoder exists. DJI Terra is a free download and, per DJI's FAQ, L2 point cloud processing needs no paid license (log in with a DJI account). It runs on a Windows PC. It can run on the same workstation, or on any PC that can reach the ingest share.
 
 ### From the browser
 

@@ -71,5 +71,5 @@ best-fit-plane volume, which currently lands within 0.01 % of the true value.
 - **The DTM is for viewing, not for volumes.** Under piles it's interpolated from the surrounding ground. Volumes will use a base surface from the pile polygon edge (lowest point, best-fit plane or prior survey), as planned.
 - **LiDAR DEMs are 10 cm** by default (`QSP_LIDAR_RESOLUTION_M`). Photo DEMs use ODM's 2 cm target, which ODM clamps to the real GSD.
 - **One photo job and one LiDAR job at a time**, running in parallel. A second job of the same kind waits in its queue.
-- **Raw L2 still goes through DJI Terra** (free LiDAR processing since v5.1, runs offline). DJI's raw format is closed and no open decoder exists.
+- **Raw L2 still goes through DJI Terra** (L2 point cloud processing is free in Terra per DJI's FAQ; it needs a DJI account login). DJI's raw format is closed and no open decoder exists.
 - **No logins yet.** That's phase 4. Run it on the site LAN only.
